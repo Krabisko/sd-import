@@ -101,12 +101,14 @@ fn main() {
     let config = load_config();
     let has_display = ["WAYLAND_DISPLAY", "DISPLAY"].iter().any(|k| env::var_os(k).is_some_and(|v| !v.is_empty()));
     if !args.no_terminal && has_display && !io::stdin().is_terminal() && !io::stdout().is_terminal() {
-        relaunch_in_terminal(config.as_ref());
+        relaunch_in_terminal(config.as_ref().ok().and_then(Option::as_ref));
     }
     if args.pause {
         ui::pause_on_exit();
     }
     let _ = ctrlc::set_handler(|| ui::cancel());
+    // Reported only now, so the message shows in the terminal window.
+    let config = config.unwrap_or_else(|e| fail(e));
 
     let today = match &args.date {
         Some(d) => NaiveDate::parse_from_str(d, "%Y-%m-%d")
@@ -155,7 +157,7 @@ fn main() {
         root.join(today.year().to_string()).join(folder)
     };
 
-    let outcome = run_import(&sources, &base, &library, args.dry_run);
+    let outcome = run_import(&sources, &base, &library, args.dry_run, &mut yes);
     if args.dry_run {
         quit(0);
     }

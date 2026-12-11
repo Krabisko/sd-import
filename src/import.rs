@@ -8,7 +8,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use crate::ui::{c, human, quit, stop_if_cancelled, yes};
+use crate::ui::{c, human, quit, stop_if_cancelled};
 
 const RAW_EXT: &[&str] = &[
     "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2", "raf", "orf", "rw2", "pef", "dng", "3fr", "iiq", "rwl",
@@ -244,7 +244,14 @@ impl Progress {
     }
 }
 
-pub fn run_import(sources: &[PathBuf], base: &Path, library: &Path, dry_run: bool) -> Outcome {
+/// `confirm(question, default)` asks the user yes or no.
+pub fn run_import(
+    sources: &[PathBuf],
+    base: &Path,
+    library: &Path,
+    dry_run: bool,
+    confirm: &mut dyn FnMut(&str, bool) -> bool,
+) -> Outcome {
     let mut all = Vec::new();
     for src in sources {
         println!("\nScanning {} ...", c(src.display(), "36"));
@@ -286,10 +293,12 @@ pub fn run_import(sources: &[PathBuf], base: &Path, library: &Path, dry_run: boo
     }
     println!("  Total       {}", human(total as f64));
 
+    // The total includes files that will be skipped, so a re-run can still fit: ask, don't quit.
+    let mut low_space = false;
     match free_space(library) {
         Ok(free) if total > free => {
-            println!("{}", c(format!("\nNot enough space: need {}, only {} free.", human(total as f64), human(free as f64)), "31"));
-            quit(1);
+            println!("{}", c(format!("\nMay not fit: the card holds {}, only {} free.", human(total as f64), human(free as f64)), "31"));
+            low_space = true;
         }
         Ok(_) => {}
         Err(e) => println!("{}", c(format!("\nCould not check free space: {e}"), "33")),
@@ -299,7 +308,10 @@ pub fn run_import(sources: &[PathBuf], base: &Path, library: &Path, dry_run: boo
         println!("{}", c("\nDry run - nothing copied.", "33"));
         return nothing;
     }
-    if !yes("\nStart import?", true) {
+    if low_space && !confirm("Continue anyway? Files already imported are skipped.", false) {
+        quit(1);
+    }
+    if !confirm("\nStart import?", true) {
         quit(0);
     }
     let _lock = match lock_library(library) {
@@ -474,6 +486,25 @@ mod tests {
         assert_eq!(fs::read(&dst).unwrap(), data);
         assert!(!t.path().join(".dst.bin.part").exists());
         assert_eq!(fs::metadata(&dst).unwrap().modified().unwrap(), old);
+    }
+
+    #[test]
+    fn run_import_splits_photos_and_skips_on_second_run() {
+        let t = TempDir::new();
+        let (card, lib) = (t.path().join("card"), t.path().join("lib"));
+        write(&card.join("DCIM/IMG_1.CR2"), b"raw");
+        write(&card.join("DCIM/IMG_1.JPG"), b"jpg");
+        fs::create_dir_all(&lib).unwrap();
+        let base = lib.join("shoot");
+        let sources = [card];
+
+        let first = run_import(&sources, &base, &lib, false, &mut |_, _| true);
+        assert_eq!((first.copied, first.skipped, first.errors.len()), (2, 0, 0));
+        assert!(base.join("Photo/RAW/IMG_1.CR2").is_file());
+        assert!(base.join("Photo/JPEG/IMG_1.JPG").is_file());
+
+        let second = run_import(&sources, &base, &lib, false, &mut |_, _| true);
+        assert_eq!((second.copied, second.skipped, second.errors.len()), (0, 2, 0));
     }
 
     #[test]

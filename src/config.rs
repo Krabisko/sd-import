@@ -68,9 +68,19 @@ pub fn expand_path(raw: &str) -> PathBuf {
     }
 }
 
-pub fn load_config() -> Option<Config> {
-    let text = fs::read_to_string(config_path()).ok()?;
-    serde_json::from_str(&text).ok()
+/// `Ok(None)` means there is no config yet. A file that can't be read or parsed is an error,
+/// so setup never overwrites it.
+pub fn load_config() -> Result<Option<Config>, String> {
+    read_config(&config_path())
+}
+
+fn read_config(path: &Path) -> Result<Option<Config>, String> {
+    let broken = |e: String| format!("Could not read {}: {e}\nFix the file, or move it away to run setup again.", path.display());
+    match fs::read_to_string(path) {
+        Ok(text) => serde_json::from_str(&text).map(Some).map_err(|e| broken(e.to_string())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(broken(e.to_string())),
+    }
 }
 
 pub fn save_config(config: &Config) -> std::io::Result<()> {
@@ -334,6 +344,17 @@ pub fn setup(config: Option<Config>) -> Config {
 mod tests {
     use super::*;
     use crate::testutil::TempDir;
+
+    #[test]
+    fn broken_config_is_an_error_not_a_fresh_setup() {
+        let t = TempDir::new();
+        let path = t.path().join("config.json");
+        assert_eq!(read_config(&path), Ok(None));
+        fs::write(&path, "{ not json").unwrap();
+        assert!(read_config(&path).is_err());
+        fs::write(&path, "{}").unwrap();
+        assert_eq!(read_config(&path), Ok(Some(Config::default())));
+    }
 
     #[test]
     fn norm_strips_number_prefix() {
