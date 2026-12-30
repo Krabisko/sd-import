@@ -11,7 +11,7 @@ elif command -v cargo >/dev/null; then
   bin="$here/target/release/sd-import-rust"
 else
   echo "cargo not found. Install Rust (https://rustup.rs) or download a release binary from" >&2
-  echo "https://github.com/Krabisko/sd-import-rust/releases" >&2
+  echo "https://github.com/Krabisko/sd-import/releases" >&2
   exit 1
 fi
 command -v lsblk >/dev/null || echo "Note: lsblk not found, cards won't be detected automatically."

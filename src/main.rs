@@ -37,7 +37,7 @@ use ui::{ask, c, choose, fail, notify, quit, yes};
     version,
     about = "Import SD card media into a photo/video library.",
     after_help = "The first run asks for your terminal, file manager, library folder and categories and saves\n\
-                  them to ~/.config/sd-import/config.json (shared with the Python sd-import).\n\
+                  them to ~/.config/sd-import/config.json.\n\
                   SD_IMPORT_CONFIG=/path/config.json uses a different config file."
 )]
 struct Args {

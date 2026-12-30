@@ -1,8 +1,7 @@
-# SD Import (Rust)
+# SD Import
 
-A Rust rewrite of [sd-import](https://github.com/Krabisko/sd-import). It imports photos, videos
-and other files from SD cards (drones, photo and video cameras) into a photo/video library,
-sorted by category, year and date. It's one static binary, needs no Python, and works on any
+Imports photos, videos and other files from SD cards (drones, photo and video cameras) into a
+photo/video library, sorted by category, year and date. It's one static binary and works on any
 Linux desktop (GNOME, KDE Plasma, COSMIC, XFCE, Cinnamon, MATE, LXQt, Hyprland, Sway, …).
 
 ```
@@ -23,14 +22,11 @@ Linux desktop (GNOME, KDE Plasma, COSMIC, XFCE, Cinnamon, MATE, LXQt, Hyprland, 
 - Copies through a `.part` file, flushed to disk and size-checked before it's renamed. Keeps file times
 - Checks free space, shows progress, notifies when done, and offers to eject the card and open the folder
 
-It behaves exactly like the Python version and **shares its config file**, so both can be installed
-side by side and you only set things up once.
-
 ## Install
 
 **Prebuilt binary** (x86_64, static, no dependencies): download the latest
 `sd-import-rust-*-x86_64-linux.tar.gz` from
-[Releases](https://github.com/Krabisko/sd-import-rust/releases), unpack it and run:
+[Releases](https://github.com/Krabisko/sd-import/releases), unpack it and run:
 
 ```bash
 ./install.sh
@@ -39,8 +35,8 @@ side by side and you only set things up once.
 **From source** (needs Rust 1.80 or newer):
 
 ```bash
-git clone https://github.com/Krabisko/sd-import-rust.git
-cd sd-import-rust
+git clone https://github.com/Krabisko/sd-import.git
+cd sd-import
 ./install.sh
 ```
 
